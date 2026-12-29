@@ -79,6 +79,7 @@ class 復元訓練(SuitCase):
         self.assertEqual(got["unbacked_links"], [str(outside)])
 
 
+@unittest.skipIf(os.name == "nt", "復元訓練は restic と POSIX のリンクを使う Linux の機能")
 class リンクの先(SuitCase):
     def test_行き先のリンクの先までたどり_退避に無ければ戻せないと出す(self):
         live, b, c = self.tmp / "live", self.tmp / "b", self.tmp / "c"

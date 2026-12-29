@@ -131,6 +131,7 @@ class 失敗(SuitCase):
 
     def test_F02_F03_F04_F15_F16_分類(self):
         for text, want in (("error: unknown option '--standalone'", "FLAG_INVALID"), ("Error: not logged in", "AUTH_EXPIRED"), ("usage limit reached", "QUOTA_EXHAUSTED"),
+                           ('{"is_error": true, "result": "Failed to authenticate: OAuth session expired and could not be refreshed"}', "AUTH_EXPIRED"),
                            ('{"error": {"code": 400, "message": "Unsupported service_tier: flex"}}', "REQUEST_REJECTED"), ("ERR_PROXY_TUNNEL: proxy refused: 403", "EGRESS_BLOCKED"),
                            ("checked 500 files", "UNKNOWN")):
             with self.subTest(text=text):

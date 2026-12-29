@@ -5,6 +5,7 @@
 - **Certification checks its records against the ledger.** `zeyin acceptance certify` refuses when a record is not in the ledger, or when its contents no longer match the digest written when it ran. `zeyin acceptance history` names altered records.
 - **The restore drill follows links to the end.** A link that leads to another link is followed until every target is backed up, provided by the OS, or reported as impossible to restore.
 - **B-18 accepts only an explicit "not listed".** The seat must return null for the asset that is not in the catalogue and say so in `unknowns`; an invented or missing answer fails.
+- An expired OAuth session reported by a seat ("Failed to authenticate") is classified `AUTH_EXPIRED` instead of `UNKNOWN`.
 - Fixed: Discord free-response channels no longer open a thread for every message, as documented.
 - Fixed: in the first minutes after a machine boots, Telegram's topic reminder and setup image were treated as already sent and never appeared.
 - Fixed: a new install could pick an `agent-client-protocol` release without the model types the ACP adapter imports. It is now limited to 0.9.

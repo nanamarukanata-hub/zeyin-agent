@@ -6,6 +6,7 @@
 - **The restore drill follows links to the end.** A link that leads to another link is followed until every target is backed up, provided by the OS, or reported as impossible to restore.
 - **B-18 accepts only an explicit "not listed".** The seat must return null for the asset that is not in the catalogue and say so in `unknowns`; an invented or missing answer fails.
 - Fixed: Discord free-response channels no longer open a thread for every message, as documented.
+- Fixed: in the first minutes after a machine boots, Telegram's topic reminder and setup image were treated as already sent and never appeared.
 - Fixed: a new install could pick an `agent-client-protocol` release without the model types the ACP adapter imports. It is now limited to 0.9.
 - Fixed: when OpenAI or Copilot rejects `max_tokens`, the retry keeps the output limit as `max_completion_tokens` instead of dropping it.
 

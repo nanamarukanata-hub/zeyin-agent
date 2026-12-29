@@ -82,8 +82,16 @@ def test_main_import_applies_user_env_over_shell_values(tmp_path, monkeypatch):
     monkeypatch.setenv("OPENAI_BASE_URL", "https://old.example/v1")
     monkeypatch.setenv("HERMES_INFERENCE_PROVIDER", "openrouter")
 
-    sys.modules.pop("hermes_cli.main", None)
-    importlib.import_module("hermes_cli.main")
+    import hermes_cli
+
+    # Put the original module back afterwards; other tests patch and call it.
+    cached = sys.modules.pop("hermes_cli.main", None)
+    try:
+        importlib.import_module("hermes_cli.main")
+    finally:
+        if cached is not None:
+            sys.modules["hermes_cli.main"] = cached
+            hermes_cli.main = cached
 
     assert os.getenv("OPENAI_BASE_URL") == "https://new.example/v1"
     assert os.getenv("HERMES_INFERENCE_PROVIDER") == "custom"

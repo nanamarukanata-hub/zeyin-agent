@@ -147,7 +147,7 @@ def test_t_missing_key_returns_key():
     assert result == "nonexistent.key.path"
 
 
-def test_t_missing_key_in_non_english_falls_back_to_english(tmp_path, monkeypatch):
+def test_t_missing_key_in_non_english_falls_back_to_english(tmp_path, monkeypatch, request):
     """If a key exists in English but not in the target locale, fall back."""
     # Stand up a fake incomplete locale under a temp locales dir.
     fake_locales = tmp_path / "locales"
@@ -155,6 +155,7 @@ def test_t_missing_key_in_non_english_falls_back_to_english(tmp_path, monkeypatc
     (fake_locales / "en.yaml").write_text("foo: English Foo\n", encoding="utf-8")
     (fake_locales / "zh.yaml").write_text("# intentionally empty\n", encoding="utf-8")
     monkeypatch.setattr(i18n, "_locales_dir", lambda: fake_locales)
+    request.addfinalizer(i18n.reset_language_cache)
     i18n.reset_language_cache()
     assert i18n.t("foo", lang="zh") == "English Foo"
 

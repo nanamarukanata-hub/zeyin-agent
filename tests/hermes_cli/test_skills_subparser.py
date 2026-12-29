@@ -17,12 +17,13 @@ def test_no_duplicate_skills_subparser():
     # Force fresh import of the module where parser is constructed
     # If there are duplicate 'skills' subparsers, this import will raise
     # argparse.ArgumentError at module load time
-    import importlib
     import sys
 
-    # Remove cached module if present
-    if 'hermes_cli.main' in sys.modules:
-        del sys.modules['hermes_cli.main']
+    import hermes_cli
+
+    # Remove cached module if present, and put it back afterwards: other tests
+    # hold functions from it, and patches would land on the new copy instead.
+    cached = sys.modules.pop('hermes_cli.main', None)
 
     try:
         import hermes_cli.main  # noqa: F401
@@ -33,3 +34,7 @@ def test_no_duplicate_skills_subparser():
                 "See issue #898 for details."
             ) from e
         raise
+    finally:
+        if cached is not None:
+            sys.modules['hermes_cli.main'] = cached
+            hermes_cli.main = cached

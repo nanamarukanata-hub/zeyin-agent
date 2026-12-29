@@ -92,6 +92,24 @@ def link_targets(rows: dict[str, tuple], inside) -> list[str]:
     return sorted(found)
 
 
+def follow(live: dict[str, tuple], paths: list[str], saved: list[str], skip: frozenset) -> tuple[list[str], list[str]]:
+    """リンクの行き先を、その先のリンクまで全部たどる。退避にある物は live に足し、無い物は戻せない物として返す。"""
+    backed, unbacked = [], set()
+    fresh = live
+    while True:
+        targets = [t for t in link_targets(fresh, paths + backed) if t not in unbacked]
+        if not targets:
+            return backed, sorted(unbacked)
+        fresh = {}
+        for top in targets:
+            if _under(top, saved) and not _under(top, skip):
+                backed.append(top)
+                fresh.update(manifest(top, skip=skip))
+            else:
+                unbacked.add(top)
+        live.update(fresh)
+
+
 def settings() -> dict:
     cfg = backup.config()
     got = cfg.get("drill") or {}
@@ -133,12 +151,7 @@ def run(ledger, principal: str = "unknown") -> dict:
         if not os.path.lexists(top):
             raise DrillError(f"照合する置き場が無い: {top}")
         live.update(manifest(top, skip=skip))
-    # リンクの行き先も、退避に入っていれば一緒に戻して照合する（入っていなければ、戻せないと出す）
-    targets = link_targets(live, paths)
-    backed = [t for t in targets if _under(t, snap.get("paths") or []) and not _under(t, skip)]
-    unbacked = [t for t in targets if t not in backed]
-    for top in backed:
-        live.update(manifest(top, skip=skip))
+    backed, unbacked = follow(live, paths, snap.get("paths") or [], skip)
     work = Path(os.path.expanduser(cfg.get("repo", ""))).resolve().parent
     with tempfile.TemporaryDirectory(prefix="zeyin-drill-", dir=work if work.is_dir() else None) as tmp:
         target = str(Path(tmp) / "files")

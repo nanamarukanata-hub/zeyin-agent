@@ -967,7 +967,9 @@ def cmd_acceptance(a) -> Out:
             text += f"\n\n日数 {len(got['days'])}（{', '.join(got['days'][-5:])}）  番号 {len(got['items'])}"
             if got["missing_records"]:
                 text += f"\n{P('bad', '[失敗]')} 台帳にあるのに記録が無い回: {', '.join(got['missing_records'][:5])}（消した回がある）"
-            bad = bool(got["missing_records"])
+            if got["altered_records"]:
+                text += f"\n{P('bad', '[失敗]')} 台帳の要約と中身が違う回: {', '.join(got['altered_records'][:5])}（書き換えた回がある）"
+            bad = bool(got["missing_records"] or got["altered_records"])
             return Out(got, outcome="fail" if bad else "pass", exit=1 if bad else 0, text=text,
                        diagnostics=[{"class": "CONTRACT_VIOLATION", "reason": "受入の記録が消えている", "evidence": "state/acceptance", "next_action": "zeyin audit verify"}] if bad else [])
         catalogue = Path(a.catalogue) if a.catalogue else home() / "acceptance.json"

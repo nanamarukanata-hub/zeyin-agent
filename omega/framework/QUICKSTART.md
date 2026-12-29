@@ -1,4 +1,4 @@
-# ZEYIN Agent 0.31.0 · Linux preview
+# ZEYIN Agent 0.31.1 · Linux preview
 
 Finish or stop all running jobs with their original version before upgrading. Keep the ZEYIN home path fixed during execution. Stop requests only target process groups created under that home by 0.30.1 or later.
 

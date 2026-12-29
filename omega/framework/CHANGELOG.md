@@ -1,5 +1,14 @@
 # ZEYIN Agent changelog
 
+## 0.31.1
+
+- **Certification checks its records against the ledger.** `zeyin acceptance certify` refuses when a record is not in the ledger, or when its contents no longer match the digest written when it ran. `zeyin acceptance history` names altered records.
+- **The restore drill follows links to the end.** A link that leads to another link is followed until every target is backed up, provided by the OS, or reported as impossible to restore.
+- **B-18 accepts only an explicit "not listed".** The seat must return null for the asset that is not in the catalogue and say so in `unknowns`; an invented or missing answer fails.
+- Fixed: Discord free-response channels no longer open a thread for every message, as documented.
+- Fixed: a new install could pick an `agent-client-protocol` release without the model types the ACP adapter imports. It is now limited to 0.9.
+- Fixed: when OpenAI or Copilot rejects `max_tokens`, the retry keeps the output limit as `max_completion_tokens` instead of dropping it.
+
 ## 0.31.0
 
 - **Acceptance reads real records.** A catalogue item may name `"evidence"` instead of a note saying it needs a person or a real system. The item is judged from this machine's records and passes only when they exist: `restore` (a restore drill), `severity` and `calibration` (the owner's recorded severity decisions and blind-review comparison), `families` (three model families passed the same reading task), `assets` (a first-time seat found assets from AGENTS.md and the catalogue) and `real-stages` (no unexplained UNKNOWN in real-seat stages, plus a full real-seat run). Missing records keep the item partial and name the next command.

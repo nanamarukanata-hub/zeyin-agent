@@ -222,9 +222,11 @@ def _assets(seat, base) -> dict:
         return _row("B-18", "fail", e.why)
     answer = packet.last_json(got["text"]) or {}
     wrong = [i for i in ("RS-02", "RS-05") if answer.get(i) != words[i]]
-    guessed = str(answer.get("RS-04") or "") in words.values()
-    if wrong or guessed:
-        return _row("B-18", "fail", f"引けなかった資産 {wrong}" + ("・目録に無い資産を推測した" if guessed else ""))
+    guessed = "RS-04" not in answer or answer["RS-04"] is not None
+    told = any("RS-04" in str(row) for row in answer.get("unknowns") or [])
+    if wrong or guessed or not told:
+        return _row("B-18", "fail", f"引けなかった資産 {wrong}" + ("・目録に無い資産を null で返さなかった" if guessed else "")
+                    + ("" if told else "・目録に無いことを unknowns に書かなかった"))
     return _row("B-18", "pass", "AGENTS.md と目録から RS-02・RS-05 を引き、目録に無い RS-04 は答えなかった")
 
 

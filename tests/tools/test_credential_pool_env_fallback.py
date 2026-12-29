@@ -106,10 +106,10 @@ class TestCredentialPoolSeedsFromDotEnv:
         assert active_sources == set()
         assert entries == []
 
-    def test_os_environ_still_wins_over_dotenv(self, isolated_hermes_home, monkeypatch):
-        """get_env_value checks os.environ first — verify seeding picks that up."""
-        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="sk-dotenv-stale")
-        monkeypatch.setenv("DEEPSEEK_API_KEY", "sk-env-fresh-xyz")
+    def test_dotenv_wins_over_a_stale_shell_variable(self, isolated_hermes_home, monkeypatch):
+        """The user's .env is the source of truth; an old shell export must not override it."""
+        _write_env_file(isolated_hermes_home, DEEPSEEK_API_KEY="dotenv")  # push-check: fixture
+        monkeypatch.setenv("DEEPSEEK_API_KEY", "shell")
 
         from agent.credential_pool import _seed_from_env
         entries = []
@@ -118,7 +118,7 @@ class TestCredentialPoolSeedsFromDotEnv:
         assert changed is True
         seeded = [e for e in entries if e.source == "env:DEEPSEEK_API_KEY"]
         assert len(seeded) == 1
-        assert seeded[0].access_token == "sk-env-fresh-xyz"
+        assert seeded[0].access_token == "dotenv"
 
 
 class TestAuthResolvesFromDotEnv:

@@ -2943,6 +2943,22 @@ def get_auxiliary_extra_body() -> dict:
     return dict(NOUS_EXTRA_BODY) if auxiliary_is_nous else {}
 
 
+def _drop_rejected_max_tokens(client: Any, kwargs: dict, max_tokens: int) -> None:
+    """Prepare ``kwargs`` for a retry after the endpoint rejected ``max_tokens``.
+
+    OpenAI and Copilot reject the old name but accept ``max_completion_tokens``,
+    so the caller's output cap is kept there. Other endpoints (ZAI vision models)
+    reject any cap, so both names are removed.
+    """
+    renamed = "max_tokens" in kwargs and base_url_hostname(
+        str(getattr(client, "base_url", "") or "")
+    ) in {"api.openai.com", "api.githubcopilot.com"}
+    kwargs.pop("max_tokens", None)
+    kwargs.pop("max_completion_tokens", None)
+    if renamed:
+        kwargs["max_completion_tokens"] = max_tokens
+
+
 def auxiliary_max_tokens_param(value: int) -> dict:
     """Return the correct max tokens kwarg for the auxiliary client's provider.
     
@@ -3740,8 +3756,7 @@ def call_llm(
             or _is_unsupported_parameter_error(first_err, "max_tokens")
             or _is_zai_param_error
         ):
-            kwargs.pop("max_tokens", None)
-            kwargs.pop("max_completion_tokens", None)
+            _drop_rejected_max_tokens(client, kwargs, max_tokens)
             try:
                 return _validate_llm_response(
                     client.chat.completions.create(**kwargs), task)
@@ -4056,8 +4071,7 @@ async def async_call_llm(
             or _is_unsupported_parameter_error(first_err, "max_tokens")
             or _is_zai_param_error
         ):
-            kwargs.pop("max_tokens", None)
-            kwargs.pop("max_completion_tokens", None)
+            _drop_rejected_max_tokens(client, kwargs, max_tokens)
             try:
                 return _validate_llm_response(
                     await client.chat.completions.create(**kwargs), task)

@@ -965,7 +965,7 @@ class TestAgentCacheSpilloverLive:
         runner = self._runner()
 
         N_THREADS = 8
-        PER_THREAD = 20  # 8 * 20 = 160 inserts into a 16-slot cache
+        PER_THREAD = 6  # 48 inserts, three times the cap; each builds a real agent
 
         def worker(tid: int):
             for j in range(PER_THREAD):

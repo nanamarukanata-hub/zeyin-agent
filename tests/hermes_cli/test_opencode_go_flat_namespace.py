@@ -129,6 +129,10 @@ def _run_switch(raw_input: str, **extra):
     with patch(
         "hermes_cli.model_switch.list_provider_models",
         side_effect=fake_list_provider_models,
+    ), patch(
+        # Validation asks the live /v1/models, whose list changes over time
+        "hermes_cli.models.fetch_api_models",
+        side_effect=lambda *a, **k: list(_OPENCODE_GO_LIVE),
     ):
         return switch_model(raw_input=raw_input, **defaults)
 

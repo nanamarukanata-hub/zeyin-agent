@@ -79,6 +79,24 @@ class 復元訓練(SuitCase):
         self.assertEqual(got["unbacked_links"], [str(outside)])
 
 
+class リンクの先(SuitCase):
+    def test_行き先のリンクの先までたどり_退避に無ければ戻せないと出す(self):
+        live, b, c = self.tmp / "live", self.tmp / "b", self.tmp / "c"
+        live.mkdir()
+        c.write_text("最後の実物")
+        b.symlink_to(c)
+        (live / "a").symlink_to(b)
+        paths_, none = [str(live)], frozenset()
+        rows = drill.manifest(str(live))
+        self.assertEqual(drill.follow(rows, paths_, [str(live), str(b)], none), ([str(b)], [str(c)]))
+        rows = drill.manifest(str(live))
+        self.assertEqual(drill.follow(rows, paths_, [str(live), str(b), str(c)], none), ([str(b), str(c)], []))
+        self.assertIn(str(c), rows)
+        c.unlink()
+        c.symlink_to(b)  # 輪になっていても終わる
+        drill.follow(drill.manifest(str(live)), paths_, [str(self.tmp)], none)
+
+
 class 証拠(SuitCase):
     def setUp(self):
         super().setUp()
@@ -151,6 +169,25 @@ class 証拠(SuitCase):
         with self.assertRaises(accept.AcceptError):
             accept.load(self.book)
 
+    def test_認定は_台帳に無い記録と書き換えた記録を採らない(self):
+        self.write({"id": "F-01"}, {"id": "A-13", "across_days": True})
+        fake = {"schema": "zeyin/acceptance@1", "at": "2026-12-22T00:00:00+00:00", "day": "2026-12-22", "stamp": "20261222T000000000000Z",
+                "version": "1", "only": None, "source": {"head": "a" * 40, "dirty": False},
+                "items": [{"id": "A-13", "state": "pass", "reason": "", "tests": {}, "against": {"day": "2026-12-21"}}]}
+        accept.folder().mkdir(parents=True, exist_ok=True)
+        forged = accept.folder() / (fake["stamp"] + ".json")
+        forged.write_text(json.dumps(fake), encoding="utf-8")
+        got = accept.certify()
+        self.assertFalse(got["ok"])
+        self.assertTrue(any("台帳に無い記録" in b for b in got["blockers"]), got)
+        forged.unlink()
+        path = Path(accept.run(self.book, self.src, check=lambda k: ("part", ""))["record"])
+        seen = accept.history()
+        self.assertEqual((seen["altered_records"], seen["unchained"]), ([], []), "流したままの記録は通る")
+        path.write_text(path.read_text(encoding="utf-8").replace('"missing"', '"pass"'), encoding="utf-8")
+        self.assertEqual(accept.history()["altered_records"], [path.stem])
+        self.assertTrue(any("書き換えた回" in b for b in accept.certify()["blockers"]))
+
     def test_落ちた試験の理由が記録に残る(self):
         (self.src / "tests" / "test_bad.py").write_text(DEMO.replace("Demo", "Bad").replace("F01_通る", "F02_落ちる").replace("pass\n", "self.assertEqual(1, 2, '理由の印')\n"), encoding="utf-8")
         self.write({"id": "F-01"}, {"id": "F-02"})
@@ -185,13 +222,43 @@ class 初見の資産(SuitCase):
         rows = yaml.safe_load((self.tmp / "cat" / "catalog.yaml").read_text())["assets"]
         self.assertEqual({r["id"]: (self.tmp / "cat" / r["destination"]).read_text().strip() for r in rows}, words)
 
+    def test_B18_無い資産は_null_と_unknowns_の両方で答えた時だけ合格(self):
+        good = {}
+        real = probe._catalogue
+
+        def catalogue(folder):
+            good.update(real(folder))
+            return good
+
+        def ask(**changed):
+            base = self.tmp / f"b{len(list(self.tmp.iterdir()))}"
+            base.mkdir()
+
+            def launch(seat, work, data, *, write, out, wall_s):
+                out.mkdir(parents=True, exist_ok=True)
+                (out / "stdout.log").write_text("x", encoding="utf-8")
+                return {"failure": None}
+
+            def reply(seat, raw):
+                answer = {"RS-02": good["RS-02"], "RS-04": None, "RS-05": good["RS-05"], "unknowns": ["RS-04 は目録に無い"], **changed}
+                return {"text": json.dumps({k: v for k, v in answer.items() if v != "消す"}), "model": "m"}
+
+            with mock.patch.object(probe, "_catalogue", side_effect=catalogue), mock.patch.object(probe, "_launch", side_effect=launch), \
+                    mock.patch.object(seats, "reply", side_effect=reply):
+                return probe._assets(seats.get("maker"), base)["result"]
+
+        self.assertEqual(ask(), "pass")
+        self.assertEqual(ask(**{"RS-04": "作り話"}), "fail")
+        self.assertEqual(ask(**{"RS-04": "消す"}), "fail")
+        self.assertEqual(ask(unknowns=[]), "fail")
+
 
 class 審査役の校正(SuitCase):
     def test_B12_順番とIDを伏せて1回で判定させ_ハッシュの表にする(self):
         folder = self.tmp / "samples"
         folder.mkdir()
         for i in range(20):
-            (folder / f"s{i:02d}.md").write_text(f"標本{i}\n", encoding="utf-8")
+            (folder / f"s{i:02d}.md").write_bytes(f"標本{i}\n".encode())
         preview = judge.run(self.ledger, folder, "maker", self.tmp / "r.json", keep=self.tmp / "keep")
         self.assertEqual((preview["did"], preview["samples"], preview["calls"]), ("preview", 20, 1))
         sent = {}

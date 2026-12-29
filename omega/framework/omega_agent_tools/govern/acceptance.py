@@ -458,10 +458,17 @@ def history() -> dict:
             t["days"].add(r.get("day"))
     on_disk = {r.get("stamp") for r in rows}
     gone = sorted(set(chained) - on_disk)
+    altered = sorted(r["stamp"] for r in rows if r.get("stamp") in chained and not _matches(r, chained[r["stamp"]]))
     return {"runs": [{k: r.get(k) for k in ("at", "day", "stamp", "version", "counts", "ok", "only", "broken")} | {"head": (r.get("source") or {}).get("head")} for r in rows],
             "items": {k: {"runs": v["runs"], "pass": v["pass"], "days": len(v["days"])} for k, v in sorted(tally.items())},
             "days": sorted({r.get("day") for r in rows if r.get("day")}),
-            "missing_records": gone, "unchained": sorted(on_disk - set(chained) - {None})}
+            "missing_records": gone, "altered_records": altered, "unchained": sorted(on_disk - set(chained) - {None})}
+
+
+def _matches(row: dict, event: dict) -> bool:
+    """記録の中身が、流した時に台帳へ書いた要約と同じか。"""
+    from . import audit
+    return event["object"].get("sha256") == audit.digest({**row, "record": None})
 
 
 def certify() -> dict:
@@ -477,6 +484,10 @@ def certify() -> dict:
         blockers.append(f"合格でない番号 {len(open_rows)} 件")
     if seen["missing_records"]:
         blockers.append("台帳にあるのに記録が無い回がある（消した回がある）")
+    if seen["altered_records"]:
+        blockers.append(f"台帳の要約と中身が違う記録がある（書き換えた回）: {', '.join(seen['altered_records'][:3])}")
+    if seen["unchained"]:
+        blockers.append(f"台帳に無い記録がある（流していない回）: {', '.join(seen['unchained'][:3])}")
     source = last.get("source") or {}
     if not source.get("head") or source.get("dirty"):
         blockers.append("最新の回が、コミットした版の置き場で流れていない")

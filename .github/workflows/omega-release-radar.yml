@@ -46,7 +46,16 @@ jobs:
           git switch -C "$branch"
           git add omega/knowledge/latest-releases.md
           git commit -m 'docs(omega): refresh release radar'
-          git push --force-with-lease -u origin "$branch"
+          # The checkout only knows main, so fetch the bot branch before leasing it
+          if git fetch --depth=1 origin "+refs/heads/$branch:refs/remotes/origin/$branch" 2>/dev/null; then
+            if git diff --quiet "origin/$branch" HEAD -- omega/knowledge/latest-releases.md; then
+              echo 'The review branch already holds this update'
+            else
+              git push --force-with-lease="$branch:$(git rev-parse "origin/$branch")" origin "$branch"
+            fi
+          else
+            git push -u origin "$branch"
+          fi
           if ! gh pr view "$branch" --json number >/dev/null 2>&1; then
             gh pr create --head "$branch" --base "${{ github.event.repository.default_branch }}" \
               --title "OMEGA: official release radar" \

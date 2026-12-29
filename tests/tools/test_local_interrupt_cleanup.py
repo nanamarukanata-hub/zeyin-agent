@@ -93,6 +93,9 @@ def test_kill_process_uses_cached_pgid_if_wrapper_already_exited(monkeypatch):
 def test_wait_for_process_kills_subprocess_on_keyboardinterrupt():
     """When KeyboardInterrupt arrives mid-poll, the subprocess group must be
     killed before the exception is re-raised."""
+    # Unique to this process: without psutil the lookup below scans the whole
+    # machine, and other tests leave their own "sleep 30" running on purpose.
+    command = f"sleep 30.{os.getpid()}"
     env = LocalEnvironment(cwd="/tmp")
     try:
         result_holder = {}
@@ -107,7 +110,7 @@ def test_wait_for_process_kills_subprocess_on_keyboardinterrupt():
             # to observe the cleanup, via env.execute(...) — the normal path
             # that goes through _wait_for_process.
             try:
-                result_holder["result"] = env.execute("sleep 30", timeout=60)
+                result_holder["result"] = env.execute(command, timeout=60)
             except BaseException as e:  # noqa: BLE001 — we want to observe it
                 result_holder["exception"] = type(e).__name__
 
@@ -125,7 +128,7 @@ def test_wait_for_process_kills_subprocess_on_keyboardinterrupt():
                 import psutil  # optional — fall back if absent
                 for p in psutil.Process(os.getpid()).children(recursive=True):
                     try:
-                        if "sleep 30" in " ".join(p.cmdline()):
+                        if command in " ".join(p.cmdline()):
                             target_pid = p.pid
                             break
                     except (psutil.NoSuchProcess, psutil.AccessDenied):
@@ -136,7 +139,7 @@ def test_wait_for_process_kills_subprocess_on_keyboardinterrupt():
                     ["ps", "-eo", "pid,ppid,pgid,cmd"], capture_output=True, text=True,
                 )
                 for line in ps.stdout.splitlines():
-                    if "sleep 30" in line and "grep" not in line:
+                    if command in line and "grep" not in line:
                         parts = line.split()
                         if parts and parts[0].isdigit():
                             target_pid = int(parts[0])

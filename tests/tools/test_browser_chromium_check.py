@@ -15,7 +15,15 @@ from tools import browser_tool as bt
 
 
 @pytest.fixture(autouse=True)
-def _reset_chromium_cache():
+def _reset_chromium_cache(monkeypatch):
+    # CI runners ship a system Chrome; only the paths each test sets may count.
+    monkeypatch.delenv("AGENT_BROWSER_EXECUTABLE_PATH", raising=False)
+    real_which = bt.shutil.which
+    browsers = {"google-chrome", "chromium-browser", "chrome"}
+    monkeypatch.setattr(
+        bt.shutil, "which",
+        lambda name, *a, **k: None if name in browsers else real_which(name, *a, **k),
+    )
     bt._cached_chromium_installed = None
     yield
     bt._cached_chromium_installed = None

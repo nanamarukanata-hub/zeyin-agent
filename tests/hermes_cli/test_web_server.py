@@ -2181,7 +2181,10 @@ class TestPtyWebSocket:
         pub_path = f"/api/pub?{qs}"
         sub_path = f"/api/events?{qs}"
 
-        with self.client.websocket_connect(sub_path) as sub:
+        # Entering the client runs both sockets on one event loop, as the real
+        # server does. Without it each gets its own loop, and a frame sent
+        # across loops can be lost.
+        with self.client, self.client.websocket_connect(sub_path) as sub:
             # Wait for the subscriber to be registered on the server side.
             # websocket_connect returns when ws.accept() completes, but the
             # server adds us to ``_event_channels`` in a follow-up await,

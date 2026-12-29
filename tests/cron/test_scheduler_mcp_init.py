@@ -20,6 +20,23 @@ from unittest.mock import patch, MagicMock
 import pytest
 
 
+_RUNTIME = {
+    "provider": "openrouter",
+    "base_url": "https://openrouter.ai/api/v1",
+    "api_key": "test-value",
+    "api_mode": "chat_completions",
+}
+
+
+@pytest.fixture(autouse=True)
+def _configured_provider(monkeypatch):
+    """run_job resolves a provider before it reaches MCP; CI has none configured."""
+    monkeypatch.setattr(
+        "hermes_cli.runtime_provider.resolve_runtime_provider",
+        lambda **kwargs: dict(_RUNTIME),
+    )
+
+
 def test_run_job_calls_discover_mcp_tools_before_agent_construction():
     """The LLM-path branch of run_job must call discover_mcp_tools() before
     the AIAgent construction, so MCP tools are in the registry by the time

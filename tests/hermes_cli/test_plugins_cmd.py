@@ -228,8 +228,9 @@ class TestCmdUpdate:
         mock_plugins_dir.return_value = mock_plugins_dir_val
         mock_target = MagicMock()
         mock_target.exists.return_value = True
+        # A git checkout, not a catalog install (that path reinstalls instead)
         mock_target.__truediv__ = lambda self, x: MagicMock(
-            exists=MagicMock(return_value=True)
+            exists=MagicMock(return_value=x != ".hermes-catalog.json")
         )
         mock_sanitize.return_value = mock_target
 

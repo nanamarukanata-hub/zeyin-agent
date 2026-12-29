@@ -253,6 +253,17 @@ class TestEnvConfigLoading:
         "GOOGLE_CHAT_HOME_CHANNEL_NAME",
     )
 
+    @pytest.fixture(autouse=True)
+    def _registered_adapter(self, monkeypatch):
+        """The plugin loader imports its own copy of the adapter, which does not
+        see this module's GOOGLE_CHAT_AVAILABLE. Point the entry at ours."""
+        from gateway.platform_registry import platform_registry
+        from hermes_cli.plugins import discover_plugins
+
+        discover_plugins()
+        entry = platform_registry.get("google_chat")
+        monkeypatch.setattr(entry, "check_fn", _gc_mod._check_for_registry)
+
     def _clean_env(self, monkeypatch):
         for v in self._ENV_VARS:
             monkeypatch.delenv(v, raising=False)
